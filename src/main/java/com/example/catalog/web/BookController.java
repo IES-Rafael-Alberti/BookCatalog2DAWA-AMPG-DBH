@@ -1,24 +1,60 @@
 package com.example.catalog.web;
 
-import org.springframework.http.MediaType;
+import com.example.catalog.dto.BookRequestDTO;
+import com.example.catalog.dto.BookResponseDTO;
+import com.example.catalog.model.Book;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
+
 @RestController
-@RequestMapping(value = "/books", produces = MediaType.TEXT_PLAIN_VALUE)
+@RequestMapping("/books")
 public class BookController {
 
+    private final Map<Long, Book> books = new ConcurrentHashMap<>();
+    private final AtomicLong sequence = new AtomicLong();
+
     @GetMapping
-    public String list() { return "GET /books"; }
+    public List<BookResponseDTO> list() {
+        return books.values().stream().map(this::toResponse).toList();
+    }
 
     @GetMapping("/{id}")
-    public String getOne(@PathVariable("id") Long id) { return "GET /books/" + id; }
+    public ResponseEntity<BookResponseDTO> getOne(@PathVariable("id") Long id) {
+        Book book = books.get(id);
+        return book == null
+                ? ResponseEntity.notFound().build()
+                : ResponseEntity.ok(toResponse(book));
+    }
 
     @PostMapping
-    public String create() { return "POST /books"; }
+    public BookResponseDTO create(@RequestBody BookRequestDTO request) {
+        long id = sequence.incrementAndGet();
+        Book book = new Book(id, request.isbn(), request.title(), request.author(), request.year());
+        books.put(id, book);
+        return toResponse(book);
+    }
 
     @PutMapping("/{id}")
-    public String update(@PathVariable("id") Long id) { return "PUT /books/" + id; }
+    public ResponseEntity<BookResponseDTO> update(
+            @PathVariable("id") Long id, @RequestBody BookRequestDTO request) {
+        if (!books.containsKey(id)) return ResponseEntity.notFound().build();
+        Book updated = new Book(id, request.isbn(), request.title(), request.author(), request.year());
+        books.put(id, updated);
+        return ResponseEntity.ok(toResponse(updated));
+    }
 
     @DeleteMapping("/{id}")
-    public String delete(@PathVariable("id") Long id) { return "DELETE /books/" + id; }
+    public ResponseEntity<Void> delete(@PathVariable("id") Long id) {
+        books.remove(id);
+        return ResponseEntity.ok().build();
+    }
+
+    private BookResponseDTO toResponse(Book book) {
+        return new BookResponseDTO(book.id(), book.isbn(), book.title(), book.author(), book.year());
+    }
 }

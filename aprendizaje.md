@@ -9,6 +9,15 @@
 - Decisiones sobre capas y contrato HTTP: todo vive en `BookController`; los verbos REST distinguen colección (`/books`) de recurso (`/books/{id}`). Este contrato de texto es provisional: al pasar a JSON en la entrega 2, el eco deja de ser la salida y no se mantienen ambos contratos a la vez.
 - Contribuciones, revisión y siguiente paso: arranque, lectura y verificación por dbauhue1708; abrimos la entrega 2 en grupo con activación de su semilla.
 
+## Entrega 2
+
+- Comportamiento que añadimos o contrato que evolucionamos: el contrato pasa de eco en texto plano a JSON. Creamos el modelo interno `Book` (record, sin JPA), los DTOs `BookRequestDTO`/`BookResponseDTO` y un CRUD completo en memoria: alta, consulta, modificación y borrado sobre `/books`, con ids numéricos generados por la aplicación.
+- Test y rojo observado: al activar la semilla 2 con `java classroom/ActivarEntrega.java 2`, los tres casos fallan porque el controlador seguía devolviendo texto (`POST /books` con `text/plain`); el JSON esperado no existía. Es un rojo de comportamiento, no de compilación.
+- Cambio mínimo y resultado verde: retiramos `produces = MediaType.TEXT_PLAIN_VALUE`, leemos el cuerpo con `@RequestBody BookRequestDTO` y devolvemos DTOs; la colección pasa a un `ConcurrentHashMap` con `AtomicLong` para los ids. `./mvnw test` → 4 pruebas verdes (3 de la semilla + contexto).
+- Refactorización: extracción del mapeo `toResponse(Book)` para no repetir la construcción del DTO en cada operación.
+- Decisiones sobre capas y contrato HTTP: en esta etapa todo sigue en el controlador, como pide el slice; el POST aún responde `200` (el `201` llega en la entrega 3). El GET de un id inexistente ya responde `404` porque lo consideramos parte natural del contrato de lectura. Al pasar a JSON retiramos el eco: no mantenemos tests de texto como si siguiera vigente.
+- Contribuciones, revisión y siguiente paso: implementación y activación por apergom; dbauhue1708 revisó el diff y añadirá en el siguiente commit pruebas propias del flujo completo.
+
 ## Entrega N
 
 - Comportamiento que añadimos o contrato que evolucionamos:

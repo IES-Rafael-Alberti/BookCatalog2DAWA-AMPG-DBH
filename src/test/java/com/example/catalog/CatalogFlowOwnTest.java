@@ -26,7 +26,8 @@ class CatalogFlowOwnTest {
                         .content("""
                                 {"isbn":"978-84","title":"%s","author":"Martin","year":2008}
                                 """.formatted(title)))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
+                .andExpect(header().exists("Location"))
                 .andExpect(content().contentTypeCompatibleWith("application/json"))
                 .andExpect(jsonPath("$.id").exists())
                 .andExpect(jsonPath("$.title").value(title))
@@ -58,7 +59,8 @@ class CatalogFlowOwnTest {
         mvc.perform(get("/books/" + id)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.title").value("Clean Coder"));
 
-        mvc.perform(delete("/books/" + id)).andExpect(status().isOk());
+        mvc.perform(delete("/books/" + id)).andExpect(status().isNoContent())
+                .andExpect(content().string(""));
         mvc.perform(get("/books/" + id)).andExpect(status().isNotFound());
         mvc.perform(get("/books")).andExpect(jsonPath("$", hasSize(0)));
     }

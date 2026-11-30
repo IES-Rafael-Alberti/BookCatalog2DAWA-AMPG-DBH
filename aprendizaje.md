@@ -18,6 +18,15 @@
 - Decisiones sobre capas y contrato HTTP: en esta etapa todo sigue en el controlador, como pide el slice; el POST aún responde `200` (el `201` llega en la entrega 3). El GET de un id inexistente ya responde `404` porque lo consideramos parte natural del contrato de lectura. Al pasar a JSON retiramos el eco: no mantenemos tests de texto como si siguiera vigente.
 - Contribuciones, revisión y siguiente paso: implementación y activación por apergom; dbauhue1708 revisó el diff y añadirá en el siguiente commit pruebas propias del flujo completo.
 
+## Entrega 3
+
+- Comportamiento que añadimos o contrato que evolucionamos: semántica HTTP precisa con `ResponseEntity`. La creación pasa de `200` a `201 Created` con cabecera `Location: /books/{id}` y el borrado pasa a `204 No Content` sin cuerpo. GET y PUT conservan `200` con representación.
+- Test y rojo observado: al activar la semilla 3, los tres casos fallan porque el POST seguía respondiendo `200` sin `Location` y el DELETE respondía `200`. Rojo de comportamiento con el proyecto compilando.
+- Cambio mínimo y resultado verde: `ResponseEntity.created(URI.create(...))` en `create` y `ResponseEntity.noContent().build()` en `delete`. Adaptamos también nuestra prueba `CatalogFlowOwnTest` al contrato nuevo, porque no se mantienen a la vez la expectativa de `200` y la de `201`: el historial de Git conserva la etapa anterior. `./mvnw test` → suite verde.
+- Refactorización: ninguna funcional; solo el ajuste de expectativas propias al contrato vigente.
+- Decisiones sobre capas y contrato HTTP: el controlador decide el código y la `Location`, que apunta a la URL real del recurso creado, nunca a una URL inventada. `204` no lleva cuerpo: el borrado es correcto y no hay nada que representar.
+- Contribuciones, revisión y siguiente paso: cambio HTTP y adaptación de semilla por apergom; dbauhue1708 revisará que la `Location` sea utilizable de verdad en la prueba propia (siguiéndola en GET/PUT/DELETE en lugar de reconstruir la ruta).
+
 ## Entrega N
 
 - Comportamiento que añadimos o contrato que evolucionamos:

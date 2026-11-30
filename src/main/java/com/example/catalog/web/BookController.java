@@ -6,6 +6,7 @@ import com.example.catalog.model.Book;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.net.URI;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -32,11 +33,11 @@ public class BookController {
     }
 
     @PostMapping
-    public BookResponseDTO create(@RequestBody BookRequestDTO request) {
+    public ResponseEntity<BookResponseDTO> create(@RequestBody BookRequestDTO request) {
         long id = sequence.incrementAndGet();
         Book book = new Book(id, request.isbn(), request.title(), request.author(), request.year());
         books.put(id, book);
-        return toResponse(book);
+        return ResponseEntity.created(URI.create("/books/" + id)).body(toResponse(book));
     }
 
     @PutMapping("/{id}")
@@ -51,7 +52,7 @@ public class BookController {
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable("id") Long id) {
         books.remove(id);
-        return ResponseEntity.ok().build();
+        return ResponseEntity.noContent().build();
     }
 
     private BookResponseDTO toResponse(Book book) {

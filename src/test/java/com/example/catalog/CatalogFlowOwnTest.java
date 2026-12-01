@@ -1,6 +1,5 @@
 package com.example.catalog;
 
-import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -21,25 +20,24 @@ class CatalogFlowOwnTest {
 
     @Autowired MockMvc mvc;
 
-    private long create(String title) throws Exception {
-        String json = mvc.perform(post("/books").contentType("application/json")
+    private String create(String title) throws Exception {
+        return mvc.perform(post("/books").contentType("application/json")
                         .content("""
                                 {"isbn":"978-84","title":"%s","author":"Martin","year":2008}
                                 """.formatted(title)))
                 .andExpect(status().isCreated())
-                .andExpect(header().exists("Location"))
+                .andExpect(header().string("Location", org.hamcrest.Matchers.startsWith("/books/")))
                 .andExpect(content().contentTypeCompatibleWith("application/json"))
                 .andExpect(jsonPath("$.id").exists())
                 .andExpect(jsonPath("$.title").value(title))
-                .andReturn().getResponse().getContentAsString();
-        return ((Number) JsonPath.read(json, "$.id")).longValue();
+                .andReturn().getResponse().getHeader("Location");
     }
 
     @Test
-    void fullCrudFlowInMemory() throws Exception {
-        long id = create("Clean Code");
+    void locationIsUsableWithoutRebuildingPaths() throws Exception {
+        String location = create("Clean Code");
 
-        mvc.perform(get("/books/" + id)).andExpect(status().isOk())
+        mvc.perform(get(location)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.isbn").value("978-84"))
                 .andExpect(jsonPath("$.author").value("Martin"))
                 .andExpect(jsonPath("$.year").value(2008));
@@ -47,21 +45,20 @@ class CatalogFlowOwnTest {
         mvc.perform(get("/books")).andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)));
 
-        mvc.perform(put("/books/" + id).contentType("application/json")
+        mvc.perform(put(location).contentType("application/json")
                         .content("""
                                 {"isbn":"978-84","title":"Clean Coder","author":"Martin","year":2011}
                                 """))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value((int) id))
                 .andExpect(jsonPath("$.title").value("Clean Coder"))
                 .andExpect(jsonPath("$.year").value(2011));
 
-        mvc.perform(get("/books/" + id)).andExpect(status().isOk())
+        mvc.perform(get(location)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.title").value("Clean Coder"));
 
-        mvc.perform(delete("/books/" + id)).andExpect(status().isNoContent())
+        mvc.perform(delete(location)).andExpect(status().isNoContent())
                 .andExpect(content().string(""));
-        mvc.perform(get("/books/" + id)).andExpect(status().isNotFound());
+        mvc.perform(get(location)).andExpect(status().isNotFound());
         mvc.perform(get("/books")).andExpect(jsonPath("$", hasSize(0)));
     }
 

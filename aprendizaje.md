@@ -27,6 +27,15 @@
 - Decisiones sobre capas y contrato HTTP: el controlador decide el código y la `Location`, que apunta a la URL real del recurso creado, nunca a una URL inventada. `204` no lleva cuerpo: el borrado es correcto y no hay nada que representar.
 - Contribuciones, revisión y siguiente paso: cambio HTTP y adaptación de semilla por apergom; dbauhue1708 revisará que la `Location` sea utilizable de verdad en la prueba propia (siguiéndola en GET/PUT/DELETE en lugar de reconstruir la ruta).
 
+## Entrega 4
+
+- Comportamiento que añadimos o contrato que evolucionamos: el contrato HTTP no cambia; cambia la estructura. Extraemos `com.example.catalog.service.BookService` y el controlador pasa a delegar por constructor: Controller → Service → almacenamiento. La colección, la generación de ids y el mapeo a DTO dejan de estar en el controlador.
+- Test y rojo observado: al activar la semilla 4, el proyecto no compila porque no existe el paquete `service`; es una carencia de estructura, no el rojo de un comportamiento. Creamos la firma mínima para compilar y después la semilla MVC (que simula el servicio con `@MockitoBean`) pasó al verde con la delegación.
+- Cambio mínimo y resultado verde: servicio con la firma del contrato (`list`, `get`, `create`, `update`, `delete`) anotado `@Service`, inyectado por constructor. `./mvnw test` → 8 pruebas verdes (5 de delegación MVC, nuestra regresión de flujo real y contexto).
+- Refactorización: el mapeo `Book → BookResponseDTO` baja al servicio; el controlador solo traduce HTTP (rutas, cuerpo, códigos y `Location`) y ya no toca el modelo `Book`.
+- Decisiones sobre capas y contrato HTTP: el servicio no importa `ResponseEntity` ni ningún tipo de HTTP. Para el id inexistente usamos transitoriamente `ResponseEntity.of(Optional.ofNullable(...))`: el servicio devuelve `null` y el borde web decide `404`; lo sustituiremos por una excepción específica en la entrega 5, que es la evolución que enseña el material de clase. Una verificación de delegación con mock no prueba que se guarden libros: por eso mantenemos la regresión real y añadiremos pruebas unitarias propias del servicio.
+- Contribuciones, revisión y siguiente paso: extracción del servicio por apergom; dbauhue1708 revisa el corte de responsabilidades y añade a continuación las pruebas unitarias propias del servicio real.
+
 ## Entrega N
 
 - Comportamiento que añadimos o contrato que evolucionamos:

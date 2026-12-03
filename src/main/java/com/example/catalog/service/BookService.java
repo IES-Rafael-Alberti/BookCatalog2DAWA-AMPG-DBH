@@ -12,7 +12,8 @@ import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Casos de uso del catálogo: coordina el almacenamiento en memoria y las reglas
- * de negocio. No conoce tipos de HTTP.
+ * de negocio. No conoce tipos de HTTP. Los fallos de negocio se comunican con
+ * excepciones propias.
  */
 @Service
 public class BookService {
@@ -26,10 +27,12 @@ public class BookService {
 
     public BookResponseDTO get(Long id) {
         Book book = books.get(id);
-        return book == null ? null : toResponse(book);
+        if (book == null) throw new BookNotFoundException("Book not found: " + id);
+        return toResponse(book);
     }
 
     public BookResponseDTO create(BookRequestDTO request) {
+        validate(request);
         long id = sequence.incrementAndGet();
         Book book = new Book(id, request.isbn(), request.title(), request.author(), request.year());
         books.put(id, book);
@@ -37,14 +40,21 @@ public class BookService {
     }
 
     public BookResponseDTO update(Long id, BookRequestDTO request) {
-        if (!books.containsKey(id)) return null;
+        if (!books.containsKey(id)) throw new BookNotFoundException("Book not found: " + id);
+        validate(request);
         Book updated = new Book(id, request.isbn(), request.title(), request.author(), request.year());
         books.put(id, updated);
         return toResponse(updated);
     }
 
     public void delete(Long id) {
-        books.remove(id);
+        if (books.remove(id) == null) throw new BookNotFoundException("Book not found: " + id);
+    }
+
+    private void validate(BookRequestDTO request) {
+        if (request.year() < 0) {
+            throw new InvalidBookException("Year must not be negative");
+        }
     }
 
     private BookResponseDTO toResponse(Book book) {

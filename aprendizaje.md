@@ -36,6 +36,15 @@
 - Decisiones sobre capas y contrato HTTP: el servicio no importa `ResponseEntity` ni ningún tipo de HTTP. Para el id inexistente usamos transitoriamente `ResponseEntity.of(Optional.ofNullable(...))`: el servicio devuelve `null` y el borde web decide `404`; lo sustituiremos por una excepción específica en la entrega 5, que es la evolución que enseña el material de clase. Una verificación de delegación con mock no prueba que se guarden libros: por eso mantenemos la regresión real y añadiremos pruebas unitarias propias del servicio.
 - Contribuciones, revisión y siguiente paso: extracción del servicio por apergom; dbauhue1708 revisa el corte de responsabilidades y añade a continuación las pruebas unitarias propias del servicio real.
 
+## Entrega 5
+
+- Comportamiento que añadimos o contrato que evolucionamos: definimos excepciones propias de aplicación y las lanzamos desde el servicio: `BookNotFoundException` para un recurso inexistente y `InvalidBookException` para una entrada o regla rechazada. El controlador las traduce con mapeos locales a `404` y `400`.
+- Test y rojo observado: al activar la semilla 5, primero hubo rojo de compilación (no existían las clases de excepción). Tras crearlas, los tres casos de la semilla MVC pasaron con los handlers locales. Como regla nueva de negocio añadimos en el servicio la validación `Year must not be negative`, probada por nuestras pruebas unitarias.
+- Cambio mínimo y resultado verde: `get`/`update`/`delete` de un id inexistente lanzan `BookNotFoundException("Book not found: " + id)`; `create`/`update` validan el año. El controlador pierde el `ResponseEntity.of(Optional.ofNullable(...))` transitorio de la entrega 4 y gana dos `@ExceptionHandler` locales. `./mvnw test` → 11 pruebas verdes.
+- Refactorización: la comprobación de negocio común a `create` y `update` quedó extraída en un `validate(BookRequestDTO)` privado del servicio.
+- Decisiones sobre capas y contrato HTTP: el servicio no devuelve `null` como sustituto de una excepción y no usa `404` para todo: recurso inexistente (`404`) y regla incumplida (`400`) son problemas distintos, como enseña la sesión de referencia. Los mapeos son todavía locales: la entrega 6 los sube a un advice global con un cuerpo uniforme.
+- Contribuciones, revisión y siguiente paso: excepciones, reglas y mapeo local por apergom; dbauhue1708 revisará y añadirá pruebas propias de `404`/`400` sobre el flujo real y el servicio.
+
 ## Entrega N
 
 - Comportamiento que añadimos o contrato que evolucionamos:

@@ -71,4 +71,20 @@ class CatalogFlowOwnTest {
                                 """))
                 .andExpect(status().isNotFound());
     }
+
+    @Test
+    void deletingTwiceReturnsNotFoundTheSecondTime() throws Exception {
+        String location = create("Clean Code");
+        mvc.perform(delete(location)).andExpect(status().isNoContent());
+        mvc.perform(delete(location)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void negativeYearIsRejectedAsBadRequest() throws Exception {
+        mvc.perform(post("/books").contentType("application/json")
+                        .content("""
+                                {"isbn":"978-1","title":"Old","author":"Evans","year":-1}
+                                """))
+                .andExpect(status().isBadRequest());
+    }
 }

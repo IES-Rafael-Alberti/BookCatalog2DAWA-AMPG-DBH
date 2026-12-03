@@ -2,12 +2,15 @@ package com.example.catalog;
 
 import com.example.catalog.dto.BookRequestDTO;
 import com.example.catalog.dto.BookResponseDTO;
+import com.example.catalog.service.BookNotFoundException;
 import com.example.catalog.service.BookService;
+import com.example.catalog.service.InvalidBookException;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Pruebas unitarias propias del servicio real: sin Spring ni MockMvc. Una
@@ -76,5 +79,27 @@ class BookServiceOwnTest {
         service.delete(created.id());
 
         assertThat(service.list()).isEmpty();
+    }
+
+    @Test
+    void missingBookThrowsSpecificException() {
+        assertThatThrownBy(() -> service.get(999L))
+                .isInstanceOf(BookNotFoundException.class)
+                .hasMessage("Book not found: 999");
+        assertThatThrownBy(() -> service.update(999L, request("X", 2003)))
+                .isInstanceOf(BookNotFoundException.class);
+        assertThatThrownBy(() -> service.delete(999L))
+                .isInstanceOf(BookNotFoundException.class);
+    }
+
+    @Test
+    void negativeYearIsRejectedByTheService() {
+        assertThatThrownBy(() -> service.create(request("Old", -1)))
+                .isInstanceOf(InvalidBookException.class)
+                .hasMessage("Year must not be negative");
+        BookResponseDTO created = service.create(request("New", 2020));
+        assertThatThrownBy(() -> service.update(created.id(), request("Old", -1)))
+                .isInstanceOf(InvalidBookException.class)
+                .hasMessage("Year must not be negative");
     }
 }

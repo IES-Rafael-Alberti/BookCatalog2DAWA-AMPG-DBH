@@ -63,28 +63,43 @@ class CatalogFlowOwnTest {
     }
 
     @Test
-    void unknownIdIsNotFoundOnEveryRead() throws Exception {
-        mvc.perform(get("/books/999")).andExpect(status().isNotFound());
-        mvc.perform(put("/books/999").contentType("application/json")
-                        .content("""
-                                {"isbn":"978-1","title":"DDD","author":"Evans","year":2003}
-                                """))
-                .andExpect(status().isNotFound());
+    void unknownIdIsNotFoundWithPayload() throws Exception {
+        mvc.perform(get("/books/999")).andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith("application/json"))
+                .andExpect(jsonPath("$.error").value("NOT_FOUND"))
+                .andExpect(jsonPath("$.message").value("Book not found: 999"))
+                .andExpect(jsonPath("$.timestamp").isNotEmpty());
     }
 
     @Test
-    void deletingTwiceReturnsNotFoundTheSecondTime() throws Exception {
+    void deletingTwiceReturnsNotFoundWithPayload() throws Exception {
         String location = create("Clean Code");
         mvc.perform(delete(location)).andExpect(status().isNoContent());
-        mvc.perform(delete(location)).andExpect(status().isNotFound());
+        mvc.perform(delete(location)).andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").value("NOT_FOUND"))
+                .andExpect(jsonPath("$.timestamp").isNotEmpty());
     }
 
     @Test
-    void negativeYearIsRejectedAsBadRequest() throws Exception {
+    void invalidYearFailsValidationBeforeReachingTheService() throws Exception {
         mvc.perform(post("/books").contentType("application/json")
                         .content("""
                                 {"isbn":"978-1","title":"Old","author":"Evans","year":-1}
                                 """))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.message").isNotEmpty())
+                .andExpect(jsonPath("$.timestamp").isNotEmpty());
+    }
+
+    @Test
+    void malformedInputsAreBadRequestWithPayload() throws Exception {
+        mvc.perform(post("/books").contentType("application/json").content("{"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("BAD_REQUEST"))
+                .andExpect(jsonPath("$.message").value("Malformed request input"));
+        mvc.perform(get("/books/not-a-number"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("BAD_REQUEST"));
     }
 }

@@ -45,6 +45,15 @@
 - Decisiones sobre capas y contrato HTTP: el servicio no devuelve `null` como sustituto de una excepción y no usa `404` para todo: recurso inexistente (`404`) y regla incumplida (`400`) son problemas distintos, como enseña la sesión de referencia. Los mapeos son todavía locales: la entrega 6 los sube a un advice global con un cuerpo uniforme.
 - Contribuciones, revisión y siguiente paso: excepciones, reglas y mapeo local por apergom; dbauhue1708 revisará y añadirá pruebas propias de `404`/`400` sobre el flujo real y el servicio.
 
+## Entrega 6
+
+- Comportamiento que añadimos o contrato que evolucionamos: centralizamos el manejo de errores en `com.example.catalog.web.GlobalExceptionHandler` (`@RestControllerAdvice`) con el cuerpo uniforme `ErrorPayload(error, message, timestamp)`. Retiramos los mapeos locales del controlador para que no tengan prioridad sobre el advice. Activamos `@Valid` con `@NotBlank` en isbn/title/author y `@Min(0)` en year.
+- Test y rojo observado: al activar la semilla 6 hubo rojo de compilación (no existían `ErrorPayload` ni `GlobalExceptionHandler`). Después, los casos de payload pasaron solo tras retirar los handlers locales: el handler local tiene prioridad sobre el advice y devolvía cuerpos vacíos.
+- Cambio mínimo y resultado verde: advice con `NOT_FOUND` (404), `BAD_REQUEST` (400), `VALIDATION_ERROR` (400 con el primer mensaje de Bean Validation), `BAD_REQUEST` para JSON ilegible o tipo incorrecto (400), errores de protocolo 405/415/406 conservando su código, y fallback `INTERNAL_ERROR` (500) que oculta los detalles internos con el mensaje público «Unexpected error». `./mvnw test` → 18 pruebas verdes.
+- Refactorización: el controlador pierde los dos `@ExceptionHandler` y queda solo HTTP y delegación; ninguna clase del servicio sigue importando tipos de HTTP.
+- Decisiones sobre capas y contrato HTTP: los datos inválidos y las solicitudes ilegibles no son un `500`, y un fallo inesperado no expone detalles internos. En errores esperables el `message` explica el fallo; en el inesperado es genérico. El timestamp se genera en ejecución con `Instant.now()`. Spring elige el handler más específico, no el primero escrito: el fallback queda el último por legibilidad.
+- Contribuciones, revisión y siguiente paso: advice, payload y validación por apergom, trasladando lo visto en la sesión 5 del material de referencia; dbauhue1708 revisará y endurecerá las pruebas propias con el cuerpo uniforme.
+
 ## Entrega N
 
 - Comportamiento que añadimos o contrato que evolucionamos:

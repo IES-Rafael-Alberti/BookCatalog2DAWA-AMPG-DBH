@@ -54,11 +54,16 @@
 - Decisiones sobre capas y contrato HTTP: los datos inválidos y las solicitudes ilegibles no son un `500`, y un fallo inesperado no expone detalles internos. En errores esperables el `message` explica el fallo; en el inesperado es genérico. El timestamp se genera en ejecución con `Instant.now()`. Spring elige el handler más específico, no el primero escrito: el fallback queda el último por legibilidad.
 - Contribuciones, revisión y siguiente paso: advice, payload y validación por apergom, trasladando lo visto en la sesión 5 del material de referencia; dbauhue1708 revisará y endurecerá las pruebas propias con el cuerpo uniforme.
 
-## Entrega N
+## Cierre de la práctica
 
-- Comportamiento que añadimos o contrato que evolucionamos:
-- Test y rojo observado (distinguir compilación/configuración de comportamiento):
-- Cambio mínimo y resultado verde:
-- Refactorización:
-- Decisiones sobre capas y contrato HTTP:
-- Contribuciones, revisión y siguiente paso:
+- Estado final: entrega 6 activa (`classroom/entrega-activa.txt` = 6) y suite
+  completa en verde: 22 pruebas (semilla de la entrega 6, pruebas propias del
+  flujo, unitarias del servicio y regresión end-to-end).
+- CI: `./mvnw --batch-mode verify` ejecuta la entrega activa y las pruebas
+  propias del grupo en cada push.
+- El historial conserva las seis etapas con commits `Entrega X: ...` y la
+  evolución deliberada de contratos incompatibles (eco → JSON, `200` → `201`,
+  errores vacíos → payload uniforme).
+- Próximo tramo (fuera de esta práctica): persistencia real, migraciones y
+  autenticación en Gestión de eventos.
+

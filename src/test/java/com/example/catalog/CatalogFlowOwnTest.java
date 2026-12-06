@@ -7,12 +7,13 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 /**
  * Prueba propia del grupo: recorre el CRUD real contra la aplicación arrancada
- * (sin mocks), creando su propio recurso y siguiendo el id devuelto.
+ * (sin mocks), creando su propio recurso y siguiendo la Location devuelta.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -26,7 +27,7 @@ class CatalogFlowOwnTest {
                                 {"isbn":"978-84","title":"%s","author":"Martin","year":2008}
                                 """.formatted(title)))
                 .andExpect(status().isCreated())
-                .andExpect(header().string("Location", org.hamcrest.Matchers.startsWith("/books/")))
+                .andExpect(header().string("Location", startsWith("/books/")))
                 .andExpect(content().contentTypeCompatibleWith("application/json"))
                 .andExpect(jsonPath("$.id").exists())
                 .andExpect(jsonPath("$.title").value(title))

@@ -6,6 +6,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -27,7 +29,7 @@ class BookCatalogRegressionTest {
                                 {"isbn":"978-1","title":"Refactoring","author":"Fowler","year":1999}
                                 """))
                 .andExpect(status().isCreated())
-                .andExpect(header().string("Location", org.hamcrest.Matchers.startsWith("/books/")))
+                .andExpect(header().string("Location", startsWith("/books/")))
                 .andExpect(jsonPath("$.id").exists())
                 .andReturn().getResponse().getHeader("Location");
 
@@ -45,7 +47,7 @@ class BookCatalogRegressionTest {
                 .andExpect(jsonPath("$.year").value(2018));
 
         mvc.perform(get("/books")).andExpect(status().isOk())
-                .andExpect(jsonPath("$", org.hamcrest.Matchers.hasSize(1)));
+                .andExpect(jsonPath("$", hasSize(1)));
 
         mvc.perform(delete(location))
                 .andExpect(status().isNoContent())
